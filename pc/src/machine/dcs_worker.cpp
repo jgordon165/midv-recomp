@@ -85,8 +85,15 @@ double DcsWorker::take_busy_ms()
 	return double(m_busy_ns.exchange(0, std::memory_order_relaxed)) * 1e-6;
 }
 
+#ifdef CRUISN_XBOX360
+void midv_place_sound_thread();   // (xbox360/console/main.cpp: a hardware thread of its own)
+#endif
+
 void DcsWorker::run()
 {
+#ifdef CRUISN_XBOX360
+	midv_place_sound_thread();
+#endif
 #ifdef _WIN32
 	SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
 #endif
