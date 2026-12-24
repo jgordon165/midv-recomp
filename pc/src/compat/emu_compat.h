@@ -16,7 +16,8 @@ using offs_t = uint32_t;
 
 enum line_state { CLEAR_LINE = 0, ASSERT_LINE = 1 };
 
-#define BYTE_XOR_BE(x) ((x) ^ 1) // little-endian host
+// (the Xbox 360, xbox360/README.md, is the big-endian host)
+#define BYTE_XOR_BE(x) ((x) ^ (std::endian::native == std::endian::little ? 1 : 0))
 
 template <typename T, typename U>
 constexpr bool BIT(T x, U n) { return (x >> n) & 1; }
@@ -60,6 +61,13 @@ constexpr uint64_t mulu_32x32(uint32_t a, uint32_t b) { return uint64_t(a) * uin
 // way. Members of library types (std::function, std::vector) are laid out differently by the two libraries: in a copy
 // (CRUISN_RC_COPY) they are storage of the program's sizes (CRUISN_RC_FUNCTION_SIZE / _ALIGN, given by the generated
 // file), and a std::function is called through the program (cruisn_rc_host.h), which calls the real one at that place.
+// The translators (tms320c3x_jit.cpp, adsp2100_jit.hxx) write x86-64 code for Windows' calling convention. Any other host
+// always runs the static program (jit_static): recompiled blocks, and the interpreter where there is none.
+#if defined(_WIN32) && !defined(CRUISN_XBOX360)
+#define CRUISN_HAS_TRANSLATOR true
+#else
+#define CRUISN_HAS_TRANSLATOR false
+#endif
 #if defined(_MSC_VER)
 #define CRUISN_FORCEINLINE __forceinline
 #define CRUISN_NOINLINE __declspec(noinline)

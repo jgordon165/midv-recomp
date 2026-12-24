@@ -154,7 +154,7 @@ public:
 	// The static program: no code is made while the game runs. A block the recompiled program has none for is not
 	// translated; its first instruction is interpreted (and counted in recomp_late, its address kept), then the
 	// recompiled program is asked again at the next address. Set before the first run, with a module loaded.
-	bool jit_static = false;
+	bool jit_static = !CRUISN_HAS_TRANSLATOR;
 	// ...and strict (the game programs): nothing is interpreted either. An address the module has no block for, or one of
 	// the cases only the interpreter served (no memory at the program counter, the low-power mode), stops the processor:
 	// recomp_stopped, with the address. The program that runs the machine says so and ends.

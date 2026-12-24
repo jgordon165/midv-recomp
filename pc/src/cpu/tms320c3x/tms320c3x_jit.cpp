@@ -696,7 +696,7 @@ uint32_t tms320c3x_device::jit_compile(uint32_t pc, bool ahead, bool single)
 				if (f.fn != fnMpy && jit_float) { emit_addf(where(f.dst), where(f.a), where(f.b), f.fn == fnSub); tail(slow); return true; }
 				void (D::*fn)(tmsreg &, tmsreg &, tmsreg &) = f.fn == fnAdd ? &D::addf : f.fn == fnSub ? &D::subf : &D::mpyf;
 				uint64_t fnaddr;
-				static_assert(sizeof(fn) == sizeof(fnaddr), "member function pointers are plain addresses in this build");
+				static_assert(!CRUISN_HAS_TRANSLATOR || sizeof(fn) == sizeof(fnaddr), "member function pointers are plain addresses in this build");
 				std::memcpy(&fnaddr, &fn, sizeof(fnaddr));
 				e.b({0x48, 0x89, 0xD9});                                        // mov rcx, rbx
 				e.b({0x48, 0x8D, 0x93}); e.d(where(f.dst));                     // lea rdx, [rbx + destination]
@@ -1176,7 +1176,7 @@ uint32_t tms320c3x_device::jit_compile(uint32_t pc, bool ahead, bool single)
 		const uint32_t op = blk.words[k], next = pc + uint32_t(k) + 1;
 		const int cls = jit_class(op);
 		void (tms320c3x_device::*handler)(uint32_t) = s_tms320c3x_ops[op >> 21];
-		static_assert(sizeof(handler) == sizeof(uint64_t), "member function pointers are plain addresses in this build");
+		static_assert(!CRUISN_HAS_TRANSLATOR || sizeof(handler) == sizeof(uint64_t), "member function pointers are plain addresses in this build");
 		uint64_t target;
 		std::memcpy(&target, &handler, sizeof(target));
 		pending++;
