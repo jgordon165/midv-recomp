@@ -1,6 +1,6 @@
 // The whole machine from a ROM set: game_probe <zip> <version> <frames>. A line every 60 frames with a hash of the RAM,
 // the picture (software renderer) and the sound so far. The PC and big-endian PowerPC must print the same.
-#include "machine/midvunit.h"
+#include "../machine_setup.h"
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
@@ -16,13 +16,13 @@ int main(int argc, char **argv)
 	auto m = std::make_unique<MidVUnit>();
 	std::string err;
 	if (!m->load_roms(argv[1], argv[2], err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
-	if (m->is_world()) m->inputs.dsw = 0xf9ec;      // (as main_headless.cpp: no link, USA coinage)
-	if (m->is_offroad()) m->inputs.dsw = 0xfffd;
+	const bool recompiled = c3x_recomp_sets() != nullptr;   // (game_probe_recomp)
+	m->cpu_debug().jit_enabled = m->dcs()->cpu_debug().jit_enabled = recompiled;
 	m->fixed_clock = true;
 	uint64_t sound = kStart;
 	size_t samples = 0;
 	m->on_audio = [&](const int16_t *b, int n, double) { for (int i = 0; i < n; i++) sound = fnv(sound, uint16_t(b[i])); samples += size_t(n); };
-	m->reset();
+	midv_start(*m);
 	const int frames = std::atoi(argv[3]);
 	for (int f = 1; f <= frames; f++)
 	{
@@ -33,5 +33,8 @@ int main(int argc, char **argv)
 		for (int y = 0; y < m->screen_h(); y++) for (int x = 0; x < m->screen_w(); x++) pic = fnv(pic, m->frame_rgba()[y * MidVUnit::FRAME_STRIDE + x] & 0xffffff);
 		std::printf("frame %d ram %016llX picture %016llX sound %016llX %zu\n", f, (unsigned long long)ram, (unsigned long long)pic, (unsigned long long)sound, samples);
 	}
+	if (recompiled)
+		std::fprintf(stderr, "recompiled: %llu blocks run, %llu places without one, sound program %llu instructions interpreted\n", (unsigned long long)m->cpu_debug().jit_blocks_run,
+		             (unsigned long long)m->cpu_debug().recomp_late, (unsigned long long)m->dcs()->cpu_debug().jit_interpreted);
 	return 0;
 }

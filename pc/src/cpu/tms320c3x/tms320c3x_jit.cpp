@@ -28,7 +28,7 @@
 #include <windows.h>
 
 namespace {
-constexpr size_t kCodeBytes = 48u << 20;
+constexpr size_t kCodeBytes = CRUISN_HAS_TRANSLATOR ? 48u << 20 : 2u << 20;   // (without a translator: the blocks' counters only)
 constexpr int kBytesPerInst = 480, kBlockOverhead = 64;
 
 struct Emit
@@ -222,6 +222,15 @@ uint32_t tms320c3x_device::jit_compile(uint32_t pc, bool ahead, bool single)
 	{
 		// no block of the recompiled program: nothing is translated. The search ahead leaves the address alone; the run
 		// loop gets a block without code, which stands for "interpret the instruction here" until memory changes there.
+		if (!CRUISN_HAS_TRANSLATOR && recomp_collect)
+		{
+			// (the recompiler on a host without the translator: the block as it was formed is what recomp_write needs. It
+			// is never run - the machine is interpreted, jit_enabled off)
+			blk.interp = true;
+			m_jit_used += size_t(e.p - begin);
+			m_jit_blocks.push_back(blk);
+			return uint32_t(m_jit_blocks.size() - 1);
+		}
 		if (ahead) return kJitNone;
 		if (recomp_late_pcs < 16)
 		{

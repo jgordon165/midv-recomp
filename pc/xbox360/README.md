@@ -4,13 +4,33 @@ The V-Unit games (Cruis'n USA, Cruis'n World, Off Road Challenge) for a homebrew
 [cruisin-usa](https://github.com/jgordon165/cruisin-usa) (`docs/xbox360.md`) and
 [daytona-arcade-recomp](https://github.com/jgordon165/daytona-arcade-recomp) (`platform/xbox360`).
 
-**State: stage 1 of 3. There is no `.xex` yet.**
+**State: the console program builds; it has not run on a console yet, and no ROM set has gone through the pipeline yet.**
 
-1. **The shared machine on a big-endian host** (done, except that no ROM set has run on it yet).
-2. **The console program**: the games' recompiled code linked into `default.xex` (the PC loads it as a DLL), video, sound,
-   controls and saves with [xsdk](https://github.com/xenosworks/xsdk).
-3. **Build and release workflows.** Recompiled code is made from the ROMs, so the `.xex` is ROM-derived: the ROM sets come
-   from a private repository and releases go to a private one, as with Daytona.
+1. **The shared machine on a big-endian host**: done.
+2. **The console program**: recompiled code linked into `default.xex` (the PC loads it as a DLL); the picture drawn by the
+   CPU as MAME draws it, scaled by the GPU; sound, controls, saves, a menu. Next: speed, and the polygons on the GPU.
+3. **Build and release workflows**: written.
+
+## How a game gets into the `.xex`
+
+`tools/recomp_game.cpp` starts the machine from the ROM set with the interpreter, finds the code in memory and writes it as
+C++ (upstream's recompiler; its x86 translator is not needed). It is built for big-endian PowerPC and run by qemu, so the
+code it writes is checked against the console's memory layout. xsdk's compiler builds that code into the `.xex`. What has
+no recompiled block is interpreted, and the log counts it.
+
+**A recompiled `.xex` holds the game's code: keep it private.** The build without ROMs holds none and interprets the ROM
+set on the console. It is far too slow to play; it is for trying the picture, sound and controls.
+
+```sh
+sudo apt install build-essential ninja-build cmake curl xz-utils bzip2 texinfo bison flex libgmp-dev libmpfr-dev \
+  libmpc-dev glslang-tools g++-powerpc-linux-gnu qemu-user-static
+python3 pc/xbox360/scripts/setup_xsdk.py                                # once, about an hour
+python3 pc/xbox360/scripts/build_xbox360.py                             # without ROMs
+python3 pc/xbox360/scripts/build_xbox360.py --roms <folder> --game usa  # or world, offroad
+```
+
+The controls are in the package's `README.txt` and `console/pad.h`. `.github/workflows/xbox360-release.yml` builds every
+game it finds a ROM set for and publishes to a private repository; its first lines say how to set it up.
 
 Cruis'n Exotica (Zeus 2) and California Speed (Seattle, Voodoo) are other boards and not part of this.
 
@@ -21,6 +41,11 @@ Cruis'n Exotica (Zeus 2) and California Speed (Seattle, Voodoo) are other boards
 | `CMakeLists.txt` | a project of its own; `../CMakeLists.txt` stays the Windows program |
 | `compat/windows.h` | the few Windows names the shared code uses, for hosts without them |
 | `link_none.cpp` | no link between cabinets |
+| `console/` | the console program: `main.cpp`, `pad.h` (controls), `video_xenos.c` (from cruisin-usa) |
+| `machine_setup.h` | the machine's settings, the same for the console and the recompiler |
+| `tools/recomp_game.cpp` | the recompiler |
+| `scripts/` | xsdk's setup and the build |
+| `tests/synth_*.cpp` | a made-up program for each processor, recompiled and run beside the interpreter |
 | `tests/cpu_probe.cpp` | both processor cores on random instructions, no ROM needed |
 | `tests/rom_lanes_test.cpp` | the ROM loader's byte lanes |
 | `tests/game_probe.cpp` | the whole machine from a ROM set: a hash of RAM, picture and sound every 60 frames |

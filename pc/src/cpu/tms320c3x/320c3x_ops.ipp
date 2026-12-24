@@ -77,6 +77,13 @@
 #else
 #define C3X_OP
 #endif
+// (CRUISN_RC_COMPACT, the Xbox 360: the float routines are called, not built in - the code is a fraction of the size, which
+// counts more there, with 32 KB of instruction cache and 1 MB behind it)
+#if defined(C3X_RC_COPY) && defined(CRUISN_RC_COMPACT)
+#define C3X_FLOAT CRUISN_NOINLINE
+#else
+#define C3X_FLOAT C3X_OP
+#endif
 
 
 
@@ -387,13 +394,13 @@ void tms320c3x_device::double_to_dsp_with_flags(double val, tmsreg &result)
 
 // integer to floating point conversion
 #if USE_FP
-C3X_OP void tms320c3x_device::int2float(tmsreg &srcdst)
+C3X_FLOAT void tms320c3x_device::int2float(tmsreg &srcdst)
 {
 	double val = srcdst.mantissa();
 	double_to_dsp_with_flags(val, srcdst);
 }
 #else
-C3X_OP void tms320c3x_device::int2float(tmsreg &srcdst)
+C3X_FLOAT void tms320c3x_device::int2float(tmsreg &srcdst)
 {
 	uint32_t man = srcdst.mantissa();
 	int exp, cnt;
@@ -438,7 +445,7 @@ C3X_OP void tms320c3x_device::int2float(tmsreg &srcdst)
 
 // floating point to integer conversion
 #if USE_FP
-C3X_OP void tms320c3x_device::float2int(tmsreg &srcdst, int setflags)
+C3X_FLOAT void tms320c3x_device::float2int(tmsreg &srcdst, int setflags)
 {
 	int32_t val;
 
@@ -457,7 +464,7 @@ C3X_OP void tms320c3x_device::float2int(tmsreg &srcdst, int setflags)
 	if (setflags) OR_NZ(val);
 }
 #else
-C3X_OP void tms320c3x_device::float2int(tmsreg &srcdst, bool setflags)
+C3X_FLOAT void tms320c3x_device::float2int(tmsreg &srcdst, bool setflags)
 {
 	int32_t man = srcdst.mantissa();
 	int shift = 31 - srcdst.exponent();
@@ -526,13 +533,13 @@ void tms320c3x_device::negf(tmsreg &dst, tmsreg &src)
 
 // add two floating point values
 #if USE_FP
-C3X_OP void tms320c3x_device::addf(tmsreg &dst, tmsreg &src1, tmsreg &src2)
+C3X_FLOAT void tms320c3x_device::addf(tmsreg &dst, tmsreg &src1, tmsreg &src2)
 {
 	double val = src1.as_double() + src2.as_double();
 	double_to_dsp_with_flags(val, dst);
 }
 #else
-C3X_OP void tms320c3x_device::addf(tmsreg &dst, tmsreg &src1, tmsreg &src2)
+C3X_FLOAT void tms320c3x_device::addf(tmsreg &dst, tmsreg &src1, tmsreg &src2)
 {
 	int64_t man;
 	int64_t m1, m2;
@@ -644,13 +651,13 @@ C3X_OP void tms320c3x_device::addf(tmsreg &dst, tmsreg &src1, tmsreg &src2)
 
 // subtract two floating point values
 #if USE_FP
-C3X_OP void tms320c3x_device::subf(tmsreg &dst, tmsreg &src1, tmsreg &src2)
+C3X_FLOAT void tms320c3x_device::subf(tmsreg &dst, tmsreg &src1, tmsreg &src2)
 {
 	double val = src1.as_double() - src2.as_double();
 	double_to_dsp_with_flags(val, dst);
 }
 #else
-C3X_OP void tms320c3x_device::subf(tmsreg &dst, tmsreg &src1, tmsreg &src2)
+C3X_FLOAT void tms320c3x_device::subf(tmsreg &dst, tmsreg &src1, tmsreg &src2)
 {
 	int64_t man;
 	int64_t m1, m2;
@@ -759,13 +766,13 @@ C3X_OP void tms320c3x_device::subf(tmsreg &dst, tmsreg &src1, tmsreg &src2)
 
 // multiply two floating point values
 #if USE_FP
-C3X_OP void tms320c3x_device::mpyf(tmsreg &dst, tmsreg &src1, tmsreg &src2)
+C3X_FLOAT void tms320c3x_device::mpyf(tmsreg &dst, tmsreg &src1, tmsreg &src2)
 {
 	double val = (double)src1.as_float() * (double)src2.as_float();
 	double_to_dsp_with_flags(val, dst);
 }
 #else
-C3X_OP void tms320c3x_device::mpyf(tmsreg &dst, tmsreg &src1, tmsreg &src2)
+C3X_FLOAT void tms320c3x_device::mpyf(tmsreg &dst, tmsreg &src1, tmsreg &src2)
 {
 	// reset over/underflow conditions
 	CLR_NZVUF();
