@@ -2538,7 +2538,9 @@ C3X_OP void tms320c3x_device::popf(uint32_t op)
 
 C3X_OP void tms320c3x_device::push(uint32_t op)
 {
-	WMEM(++IREG(TMR_SP), IREG((op >> 16) & 31));
+	// (the address first, the way clang built the call: C++ leaves the order open, and it shows when SP itself is stored)
+	const uint32_t at = ++IREG(TMR_SP);
+	WMEM(at, IREG((op >> 16) & 31));
 }
 
 C3X_OP void tms320c3x_device::pushf(uint32_t op)
@@ -2796,7 +2798,8 @@ C3X_OP void tms320c3x_device::sti_dir(uint32_t op)
 
 C3X_OP void tms320c3x_device::sti_ind(uint32_t op)
 {
-	WMEM(INDIRECT_D(op, op >> 8), IREG((op >> 16) & 31));
+	const uint32_t at = INDIRECT_D(op, op >> 8);   // (the address first, as in push)
+	WMEM(at, IREG((op >> 16) & 31));
 }
 
 /*-----------------------------------------------------*/

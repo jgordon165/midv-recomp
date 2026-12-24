@@ -8,7 +8,7 @@
 #include <string>
 #include "adsp_recomp_registry.h"
 
-#ifndef LSB_FIRST
+#if !defined(LSB_FIRST) && !(defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
 #define LSB_FIRST 1
 #endif
 
@@ -92,7 +92,7 @@ public:
 	uint64_t recomp_used = 0;
 	uint64_t recomp_parts = 0;      // ...and runs of a recompiled block's instructions taken (one-step blocks, the rest of a block)
 	uint64_t jit_translated = 0;    // blocks the translator made itself while a recompiled program is there
-	bool jit_static = false;        // the static program: such a block is not translated, its first instruction is interpreted (see tms320c3x.h)
+	bool jit_static = !CRUISN_HAS_TRANSLATOR;        // the static program: such a block is not translated, its first instruction is interpreted (see tms320c3x.h)
 	bool jit_strict = false;        // ...and nothing is interpreted: the processor stops there (recomp_stopped, see tms320c3x.h)
 	bool recomp_stopped = false;
 	uint32_t recomp_stop_pc = 0;

@@ -16,6 +16,7 @@
 #include "cmos.h"
 #include "telemetry.h"
 #include "../perf.h"
+#include "../compat/rom_lanes.h"
 
 #include <windows.h>
 namespace {
@@ -255,7 +256,7 @@ bool MidVUnit::load_roms(const std::string &zip_path, const std::string &version
 		{
 			size_t o = byteoff + i * 4 + lane;
 			if (o < m_rom.size() * 4)
-				rom8[o] = data[i];
+				rom8[rom_byte32(o)] = data[i];
 		}
 		return true;
 	};
@@ -290,7 +291,7 @@ bool MidVUnit::load_roms(const std::string &zip_path, const std::string &version
 		}
 		if (!rom_matches(shared_key, 2 + i, data, err)) return false;
 		for (size_t k = 0; k < data.size(); k++)
-			sound_rom[size_t(i) * 0x200000 + k * 2] = data[k];
+			sound_rom[rom_byte16(size_t(i) * 0x200000 + k * 2)] = data[k];
 	}
 
 	m_dcs = std::make_unique<Dcs1>(reinterpret_cast<const uint16_t *>(sound_rom.data()), sound_rom.size() / 2);

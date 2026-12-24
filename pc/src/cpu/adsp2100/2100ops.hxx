@@ -2061,7 +2061,7 @@ void adsp21xx_device::shift_op(uint32_t op)
 			if (sc > 0)
 			{
 				xop = ((uint32_t)xop >> 1) | ((m_astat & CFLAG) << 28);
-				res = xop >> (sc - 1);
+				res = xop >> ((sc - 1) & 31);   // (SE past 32: as x86 shifts, C++ leaves it open)
 			}
 			else res = (sc > -32) ? (xop << -sc) : 0;
 			m_core.sr.sr = res;
@@ -2072,7 +2072,7 @@ void adsp21xx_device::shift_op(uint32_t op)
 			if (sc > 0)
 			{
 				xop = ((uint32_t)xop >> 1) | ((m_astat & CFLAG) << 28);
-				res = xop >> (sc - 1);
+				res = xop >> ((sc - 1) & 31);   // (SE past 32: as x86 shifts, C++ leaves it open)
 			}
 			else res = (sc > -32) ? (xop << -sc) : 0;
 			m_core.sr.sr |= res;
@@ -2225,7 +2225,7 @@ void adsp21xx_device::shift_op_imm(uint32_t op)
 			if (sc > 0)
 			{
 				xop = ((uint32_t)xop >> 1) | ((m_astat & CFLAG) << 28);
-				res = xop >> (sc - 1);
+				res = xop >> ((sc - 1) & 31);   // (SE past 32: as x86 shifts, C++ leaves it open)
 			}
 			else res = (sc > -32) ? (xop << -sc) : 0;
 			m_core.sr.sr = res;
@@ -2236,7 +2236,7 @@ void adsp21xx_device::shift_op_imm(uint32_t op)
 			if (sc > 0)
 			{
 				xop = ((uint32_t)xop >> 1) | ((m_astat & CFLAG) << 28);
-				res = xop >> (sc - 1);
+				res = xop >> ((sc - 1) & 31);   // (SE past 32: as x86 shifts, C++ leaves it open)
 			}
 			else res = (sc > -32) ? (xop << -sc) : 0;
 			m_core.sr.sr |= res;

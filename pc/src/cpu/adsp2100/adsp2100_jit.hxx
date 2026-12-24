@@ -177,7 +177,7 @@ uint32_t adsp21xx_device::jit_compile(uint32_t pc, bool single)
 	e.b({0x48, 0x89, 0xCB});             // mov rbx, rcx
 
 	using D = adsp21xx_device;
-	auto addr_of = [](auto fn) { uint64_t a; static_assert(sizeof(fn) == sizeof(a), "member function pointers are plain addresses in this build"); std::memcpy(&a, &fn, sizeof(a)); return a; };
+	auto addr_of = [](auto fn) { uint64_t a = 0; static_assert(!CRUISN_HAS_TRANSLATOR || sizeof(fn) == sizeof(a), "member function pointers are plain addresses in this build"); std::memcpy(&a, &fn, std::min(sizeof(fn), sizeof(a))); return a; };
 	auto call = [&](uint64_t fn) {
 		e.b({0x48, 0x89, 0xD9});                 // mov rcx, rbx
 		e.b({0x48, 0xB8}); e.q(fn);              // mov rax, routine
