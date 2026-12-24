@@ -50,17 +50,19 @@ def run(command, **kwargs):
 
 
 def recompile(game, roms, build, jobs):
-    version, zip_name = GAMES[game][:2]
-    rom = roms / zip_name
-    if not rom.is_file():
-        raise RuntimeError(f"no {rom}")
+    if game:
+        version, zip_name = GAMES[game][:2]
+        rom = roms / zip_name
+        if not rom.is_file():
+            raise RuntimeError(f"no {rom}")
+    tool = "recomp_game" if game else "synth_gen"
     host = build / "recompiler"
     run(["cmake", "-S", HERE, "-B", host, "-G", "Ninja", f"-DCMAKE_TOOLCHAIN_FILE={HERE / 'cmake/ppc-linux-qemu.cmake'}"])
-    run(["cmake", "--build", host, "--target", "recomp_game", "--parallel", jobs])
-    out = build / f"code-{game}"
+    run(["cmake", "--build", host, "--target", tool, "--parallel", jobs])
+    out = build / f"code-{game or 'synthetic'}"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    run(["qemu-ppc-static", host / "recomp_game", rom, version, out / "p", "24"])
+    run(["qemu-ppc-static", host / tool, *([rom, version, out / "p", "24"] if game else [out / "p"])])
     return out
 
 
@@ -97,6 +99,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--game", choices=GAMES)
     ap.add_argument("--roms", type=Path, help="folder with your ROM sets")
+    ap.add_argument("--synthetic", action="store_true", help="a check without ROMs: links the tests' made-up program, recompiled")
     ap.add_argument("--build-dir", type=Path, default=HERE / "build")
     ap.add_argument("--xsdk", type=Path, default=HERE / "extern/xsdk")
     ap.add_argument("--toolchain", type=Path, default=setup_xsdk.default_toolchain())
@@ -117,12 +120,16 @@ def main():
         version, _, name, _, title_id = GAMES[args.game]
         code = recompile(args.game, args.roms.resolve(), build, args.jobs)
         options = [f"-DMIDV_RECOMP_DIR={code}", f"-DMIDV_VERSION={version}", f"-DMIDV_TITLE={name}", f"-DMIDV_TITLE_ID={title_id}"]
+    if args.synthetic:
+        options = [f"-DMIDV_RECOMP_DIR={recompile(None, None, build, args.jobs)}", "-DMIDV_VERSION=synthetic"]
     env = dict(os.environ, PATH=str(toolchain / "bin") + os.pathsep + os.environ.get("PATH", ""))
-    out = build / f"console-{args.game or 'interpreted'}"
+    out = build / f"console-{args.game or ('synthetic' if args.synthetic else 'interpreted')}"
     run(["cmake", "-S", HERE / "console", "-B", out, "-G", "Ninja", f"-DCMAKE_TOOLCHAIN_FILE={xsdk / 'cmake/xsdk.cmake'}",
          f"-DXSDK_TOOLCHAIN={toolchain}", f"-DMIDV_X360_VERSION={args.version}", *options], env=env)
     run(["cmake", "--build", out, "--parallel", args.jobs], env=env)
     print(f"{out / 'default.xex'}: {(out / 'default.xex').stat().st_size // 1024} KB")
+    if args.synthetic:
+        return
     print(f"package: {package(out / 'default.xex', xsdk, build, args.game, args.version)}")
 
 
