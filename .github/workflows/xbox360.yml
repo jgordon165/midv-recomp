@@ -65,7 +65,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: /home/runner/xsdk-gcc
-          key: xsdk-gcc-${{ runner.os }}-${{ hashFiles('pc/xbox360/scripts/setup_xsdk.py') }}
+          key: xsdk-gcc-${{ runner.os }}-9e6de98f6b   # (the pin in setup_xsdk.py)
       - name: xsdk and its toolchain (about an hour when it is not cached)
         run: python3 pc/xbox360/scripts/setup_xsdk.py --jobs 4
       - name: Keep the toolchain
