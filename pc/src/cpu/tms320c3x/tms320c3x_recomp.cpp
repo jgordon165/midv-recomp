@@ -566,6 +566,7 @@ void tms320c3x_device::recomp_verify()
 // (RECOMP_RUN, tools/recomp/README.md) that is the test that the search finds what runs.
 void tms320c3x_device::recomp_follow()
 {
+	if (!CRUISN_HAS_TRANSLATOR && !m_jit_mem) jit_compile(m_pc, true);   // (makes the tables: nothing was translated in the run)
 	if (!m_jit_mem) return;
 	using D = tms320c3x_device;
 	constexpr uint32_t kStretch = 256, kNear = 1024;
@@ -763,6 +764,7 @@ bool tms320c3x_device::recomp_write(const char *path, const char *name, int part
 			probe->jit_leaders = jit_leaders;
 			probe->jit_enabled = true;
 			probe->recomp_enabled = false;
+			probe->recomp_collect = !CRUISN_HAS_TRANSLATOR;   // (there: forms the blocks without translating them)
 			for (size_t v = 1; v < recomp_images->size(); v++)
 			{
 				std::vector<uint32_t> &img = (*recomp_images)[v];

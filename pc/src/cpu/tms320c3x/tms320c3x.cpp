@@ -325,7 +325,7 @@ int tms320c3x_device::run(int cycles)
 	{
 		m_jit_ahead_due = false;
 		if (jit_static) recomp_verify();
-		if (jit_enabled && jit_translate_ahead)
+		if ((jit_enabled || (!CRUISN_HAS_TRANSLATOR && recomp_collect)) && jit_translate_ahead)
 		{
 			const auto t0 = std::chrono::steady_clock::now();
 			jit_precompile();
