@@ -327,6 +327,7 @@ uint32_t adsp21xx_device::recomp_layout()
 // call's target, and what is left gets blocks of its own.
 void adsp21xx_device::recomp_follow(bool report)
 {
+	if (!CRUISN_HAS_TRANSLATOR && !m_jit_mem) jit_compile(m_pc, false);   // (makes the tables: nothing was translated in the run)
 	if (!m_jit_mem) return;
 	std::vector<RecompKey> ran(m_recomp_kept.begin(), m_recomp_kept.end());
 	for (size_t i = 1; i < m_jit_blocks.size(); i++)

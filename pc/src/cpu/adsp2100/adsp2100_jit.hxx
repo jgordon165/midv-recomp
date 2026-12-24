@@ -37,7 +37,7 @@ struct AEmit
 	void d(uint32_t v) { std::memcpy(p, &v, 4); p += 4; }
 	void q(uint64_t v) { std::memcpy(p, &v, 8); p += 8; }
 };
-constexpr size_t kAdspCodeBytes = 8u << 20;
+constexpr size_t kAdspCodeBytes = CRUISN_HAS_TRANSLATOR ? 8u << 20 : 64u << 10;
 constexpr int kAdspBytesPerInst = 320;
 }
 
@@ -152,7 +152,13 @@ uint32_t adsp21xx_device::jit_compile(uint32_t pc, bool single)
 	}
 	if (jit_static)
 	{
-		// (no block of the recompiled program: a block without code, "interpret the instruction here")
+		// (no block of the recompiled program: a block without code, "interpret the instruction here"; the recompiler on a
+		// host without the translator keeps the whole block for recomp_write and runs none)
+		if (!CRUISN_HAS_TRANSLATOR && recomp_collect)
+		{
+			m_jit_blocks.push_back(blk);
+			return uint32_t(m_jit_blocks.size() - 1);
+		}
 		blk.count = 1;
 		blk.loopmask &= 1;
 		m_jit_blocks.push_back(blk);
